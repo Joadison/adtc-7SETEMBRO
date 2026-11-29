@@ -8,6 +8,7 @@ import { apiRoute, getCalendar, HttpError, requireAuth, startOfMonthBR } from "@
 
 export const runtime = "nodejs";
 export const dynamic = "force-dynamic";
+export const maxDuration = 60; // segundos (com tentativas extras a chamada pode demorar mais)
 
 // ---------- entrada ----------
 
@@ -135,32 +136,72 @@ function extrairJson(text: string) {
   }
 }
 
+const sleep = (ms: number) => new Promise((r) => setTimeout(r, ms));
+
+/** Erros temporários do Gemini: vale tentar de novo. */
+const TEMPORARIOS = new Set([429, 500, 502, 503, 504]);
+const statusDe = (e: any): number | undefined => e?.statusCode ?? e?.status ?? e?.cause?.statusCode;
+
+/** Respeita o "retry-after" do Google, mas sem esperar demais (entre 1,5s e 6s). */
+function esperaDe(e: any, tentativa: number) {
+  const header = Number(e?.headers?.get?.("retry-after") ?? e?.rawResponse?.headers?.get?.("retry-after"));
+  const ms = Number.isFinite(header) && header > 0 ? header * 1000 : 2000 * tentativa;
+  return Math.min(Math.max(ms, 1500), 6000);
+}
+
+async function gerarTexto(ai: GoogleGenAI, model: string, prompt: string) {
+  const interaction = await ai.interactions.create({ model, input: prompt });
+  if (!interaction.output_text) throw new HttpError(502, "Gemini não retornou conteúdo");
+  return interaction.output_text;
+}
+
+/**
+ * Tenta o modelo principal (GEMINI_MODEL) e, se continuar indisponível, o reserva (GEMINI_FALLBACK_MODEL, opcional).
+ * Cada modelo recebe 2 tentativas em caso de erro temporário (503, 429...).
+ */
 async function chamarGemini(prompt: string) {
   const apiKey = process.env.GEMINI_API_KEY;
   if (!apiKey) throw new HttpError(500, "GEMINI_API_KEY ausente");
 
   const ai = new GoogleGenAI({ apiKey });
-  const interaction = await ai.interactions.create({
-    model: process.env.GEMINI_MODEL ?? "gemini-3.8-flash",
-    input: prompt,
-  });
-  if (!interaction.output_text) throw new HttpError(502, "Gemini não retornou conteúdo");
-  return extrairJson(interaction.output_text);
+  const modelos = [
+    process.env.GEMINI_MODEL ?? "gemini-3.8-flash",
+    process.env.GEMINI_FALLBACK_MODEL ?? "gemini-3.6-flash"
+  ].filter((m): m is string => !!m);
+  const TENTATIVAS = 2;
+
+  for (const model of modelos) {
+    for (let tentativa = 1; tentativa <= TENTATIVAS; tentativa++) {
+      try {
+        return extrairJson(await gerarTexto(ai, model, prompt));
+      } catch (e: any) {
+        if (e instanceof HttpError) throw e; // resposta vazia / JSON inválido: não adianta repetir igual
+        const status = statusDe(e);
+        if (!status || !TEMPORARIOS.has(status)) throw e;
+
+        console.warn(`[gemini] ${model} indisponível (${status}) — tentativa ${tentativa}/${TENTATIVAS}`);
+        if (tentativa < TENTATIVAS) await sleep(esperaDe(e, tentativa));
+      }
+    }
+  }
+
+  throw new HttpError(503, "O Gemini está sobrecarregado no momento. Aguarde alguns instantes e tente novamente.");
 }
 
-/** Só passa o que é válido: ids/campos esperados e nomes das listas (nome inventado vira "LIVRE"). */
+/** Só passa o que é válido e devolve TODOS os campos pedidos: nome inventado, repetido ou ausente vira "LIVRE". */
 function sanitizar(raw: any, cultos: { id: string; preencher: FieldKey[] }[], semanas: Body["semanas"]): AtribuicoesIA {
   const out: AtribuicoesIA = { cultos: {}, conjuntos: {} };
 
   for (const { id, preencher } of cultos) {
-    const bruto = raw?.cultos?.[id];
-    if (!bruto) continue;
+    const bruto = raw?.cultos?.[id] ?? {};
+    const usados = new Set<string>(); // a mesma pessoa não ocupa duas funções no mesmo culto
 
     const campos: Partial<EscalaFields> = {};
     for (const campo of preencher) {
       const valor = bruto[campo];
-      if (typeof valor !== "string") continue;
-      campos[campo] = valor === "LIVRE" || permitidos(campo).includes(valor) ? valor : "LIVRE";
+      const valido = typeof valor === "string" && permitidos(campo).includes(valor) && !usados.has(valor);
+      if (valido) usados.add(valor);
+      campos[campo] = valido ? valor : "LIVRE"; // escala completa: o que faltar fica visível como LIVRE
     }
     out.cultos[id] = campos;
   }

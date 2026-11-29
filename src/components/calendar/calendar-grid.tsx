@@ -34,14 +34,13 @@ interface CalendarGridProps {
 const WEEKDAYS = ["Dom", "Seg", "Ter", "Qua", "Qui", "Sex", "Sab"];
 
 function eventsOnDay(events: CalendarEvent[], day: Date): CalendarEvent[] {
+  console.log(events  )
   return events
     .filter((e) => {
       const start = getStart(e);
       if (isSameDay(start, day)) return true;
-      // evento de dia inteiro com várias datas (o fim é exclusivo)
       return e.allDay && day > start && day <= addDays(getEnd(e), -1);
     })
-    .sort((a, b) => getCategory(a.category).priority - getCategory(b.category).priority);
 }
 
 export function CalendarGrid({
@@ -150,16 +149,6 @@ export function CalendarGrid({
                         </div>
                       );
                     })}
-                  </div>
-
-                  {/* mobile: só bolinhas */}
-                  <div className="mt-auto flex gap-0.5 pt-0.5 sm:hidden">
-                    {dayEvents.slice(0, 4).map((event) => (
-                      <span
-                        key={`dot-${event.id}`}
-                        className={cn("h-1.5 w-1.5 rounded-full", getCategory(event.category).solid)}
-                      />
-                    ))}
                   </div>
                 </>
               )}

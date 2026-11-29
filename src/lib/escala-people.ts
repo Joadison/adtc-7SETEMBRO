@@ -3,8 +3,8 @@
 
 export const PESSOAS = {
   porteiros: [
-    "Pb. Gleidystone", "Dc. Cleiton", "Aux. Wagner", "Aux. Viana", "Aux. Joadison",
-    "Aux. Davi", "Aux. Paulo", "Aux. Antonilson", "Aux. Vitor",
+    "Pb. Gleidystone", "Dc. Cleiton", "Dc. Davi", "Aux. Wagner", "Aux. Viana", 
+    "Aux. Joadison", "Aux. Paulo", "Aux. Antonilson", "Aux. Vitor",
   ],
   recepcao: [
     "Ir. Natalia", "Ir. Victoria", "Ir. Daniele", "Ir. Rebeca", "Ir. Iris",
@@ -12,7 +12,8 @@ export const PESSOAS = {
   ],
   professoras: [
     "Ir. Monica", "Ir. Victoria", "Ir. Daniele", "Ir. Rebeca", "Ir. Val",
-    "Ir. Cleuma", "Ir. Marilia", "Ir. Ruthe", "Ir. Raryane",
+    "Ir. Cleuma", "Ir. Debora", "Ir. Mylena", "Ir. Ruthe", "Ir. Raryane",
+    "Ir. Isaís", "Ir. Samuel", "Aux. Paulo", "Aux. Joadison",
   ],
   // Preencha para o formulário virar lista de seleção; vazio = campo de texto livre.
   midia: [] as string[],

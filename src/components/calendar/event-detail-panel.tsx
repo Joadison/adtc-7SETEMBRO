@@ -149,9 +149,9 @@ export function EventDetailPanel({ event, onClose }: { event: CalendarEvent | nu
               title="Escala Infantil do Dia"
               generic={isGeneric}
               roles={[
-                { icon: ArrowDown, label: "Professora", name: event.professora, color: "bg-blue-100 text-blue-700" },
-                { icon: ArrowDown, label: "Professora Menores", name: event.professoraDow, color: "bg-blue-100 text-blue-700" },
-                { icon: ArrowUp, label: "Professora Maiores", name: event.professoraUp, color: "bg-blue-100 text-blue-700" },
+                { icon: ArrowDown, label: "Professores", name: event.professora, color: "bg-blue-100 text-blue-700" },
+                { icon: ArrowDown, label: "Professores Menores", name: event.professoraDow, color: "bg-blue-100 text-blue-700" },
+                { icon: ArrowUp, label: "Professores Maiores", name: event.professoraUp, color: "bg-blue-100 text-blue-700" },
               ]}
             />
             <Section
