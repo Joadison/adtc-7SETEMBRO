@@ -129,11 +129,11 @@ export function EventDetailPanel({ event, onClose }: { event: CalendarEvent | nu
         </div>
 
         {isCulto && (
-          <>
+          <> 
             <Section
               title="Escala de Pregação"
               generic={isGeneric}
-              roles={[{ icon: Mic2, label: "Pregador(a)", name: event.pregador, color: "bg-emerald-100 text-emerald-700" }]}
+              roles={[{ icon: Mic2, label: "Preletor(a)", name: event.pregador, color: "bg-emerald-100 text-emerald-700" }]}
             />
             <Section
               title="Escala do Dia"
